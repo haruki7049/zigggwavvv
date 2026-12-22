@@ -46,6 +46,22 @@
 const std = @import("std");
 const riff = @import("riff");
 
+/// Base header size in bytes of a standard WAV PCM file:
+/// RIFF header (12 bytes) + fmt chunk (24 bytes) + data chunk header (8 bytes) = 44 bytes.
+pub const WAV_BASE_HEADER_SIZE: usize = 44;
+
+/// Total size in bytes of a WAV `fact` chunk:
+/// chunk ID (4 bytes) + chunk size (4 bytes) + sample length uint32 (4 bytes) = 12 bytes.
+pub const WAV_FACT_CHUNK_SIZE: usize = 12;
+
+/// Header size in bytes of a WAV `PEAK` chunk before per-channel peak records:
+/// chunk ID (4 bytes) + chunk size (4 bytes) + version uint32 (4 bytes) + timestamp uint32 (4 bytes) = 16 bytes.
+pub const WAV_PEAK_CHUNK_HEADER_SIZE: usize = 16;
+
+/// Size in bytes of a single channel peak record in a WAV `PEAK` chunk:
+/// peak value f32 (4 bytes) + position uint32 (4 bytes) = 8 bytes.
+pub const WAV_PEAK_POINT_SIZE_PER_CHANNEL: usize = 8;
+
 /// Audio encoding format
 pub const FormatCode = enum(u16) {
     /// Integer PCM (format tag 1), with 8, 16, 24 or 32 bits per sample
@@ -120,17 +136,18 @@ pub fn Wave(comptime T: type) type {
 
         /// The size in bytes of the payload of the PEAK chunk: a version and a timestamp, then a value and a position per channel
         fn peakPayloadSize(channels: u16) usize {
-            return 8 + @as(usize, channels) * 8;
+            return (WAV_PEAK_CHUNK_HEADER_SIZE - chunk_header_bytes) + @as(usize, channels) * WAV_PEAK_POINT_SIZE_PER_CHANNEL;
         }
 
         /// The bytes the RIFF chunk holds besides the payload of the data chunk: the `WAVE` tag, the fmt chunk,
         /// the optional fact and PEAK chunks, and the header of the data chunk
         fn riffOverheadBytes(channels: u16, use_fact: bool, use_peak: bool) usize {
-            var bytes: usize = 4 + (chunk_header_bytes + 16) + chunk_header_bytes;
+            // The RIFF size field does not count the header of the RIFF chunk itself
+            var bytes: usize = WAV_BASE_HEADER_SIZE - chunk_header_bytes;
             if (use_fact)
-                bytes += chunk_header_bytes + 4;
+                bytes += WAV_FACT_CHUNK_SIZE;
             if (use_peak)
-                bytes += chunk_header_bytes + peakPayloadSize(channels);
+                bytes += WAV_PEAK_CHUNK_HEADER_SIZE + @as(usize, channels) * WAV_PEAK_POINT_SIZE_PER_CHANNEL;
             return bytes;
         }
 
@@ -2588,6 +2605,13 @@ test "Each Wave's child type of samples' array" {
     _ = Wave(f80);
     _ = Wave(f64);
     _ = Wave(f32);
+}
+
+test "WAV header size constants" {
+    try std.testing.expectEqual(44, WAV_BASE_HEADER_SIZE);
+    try std.testing.expectEqual(12, WAV_FACT_CHUNK_SIZE);
+    try std.testing.expectEqual(16, WAV_PEAK_CHUNK_HEADER_SIZE);
+    try std.testing.expectEqual(8, WAV_PEAK_POINT_SIZE_PER_CHANNEL);
 }
 
 test "f32 round-trips every 8- and 16-bit PCM code and 24-bit PCM codes exactly" {
