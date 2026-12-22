@@ -15,7 +15,7 @@ workflows:
         - 'mlugg/setup-zig@v2.2.1'
     '.github/workflows/nix-checker.yml':
         - 'actions/checkout@v7.0.1'
-        - 'cachix/install-nix-action@v31.10.6'
+        - 'cachix/install-nix-action@v32.1.1'
     '.github/workflows/pr-conventional-commits-validation.yml':
         - 'ytanikin/pr-conventional-commits@1.5.2'
     '.github/workflows/release.yml':
@@ -58,9 +58,9 @@ dependencies:
         repo_id: 496012378
         uses:
             - 'actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f'
-    'cachix/install-nix-action@v31.10.6':
-        ref: 'v31.10.6'
-        commit: 'sha1-8aa03977d8d733052d78f4e008a241fd1dbf36b3'
+    'cachix/install-nix-action@v32.1.1':
+        ref: 'v32.1.1'
+        commit: 'sha1-f0447bf06aa65bf41cbcb8dc59be1676534b620c'
         owner_id: 36824654
         repo_id: 212301524
     'mlugg/setup-zig@v2.2.1':
